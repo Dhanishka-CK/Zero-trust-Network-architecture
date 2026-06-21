@@ -1,94 +1,20 @@
-# 1. What Problem Are We Solving?
+## The core idea
+Traditional networks operate on "trust but verify." Zero Trust flips it to "never trust, always verify." Even a device that's already inside your network gets no free pass — it must authenticate, and its access is strictly limited to only what its role requires. In Packet Tracer, you simulate this using 802.1X port authentication, dynamic VLANs, and ACLs that block lateral movement.
 
-## In a traditional network:
+## Mechanism 1 — 802.1X port-based authentication
 
-Once a user enters the network, they can often access many internal resources.
+This is the front door of your Zero Trust setup. Every single switch port runs 802.1X, meaning a device plugging into the network gets nothing until it proves its identity.
+The three roles involved are the supplicant (the PC trying to connect), the authenticator (your Cisco 2960 switch), and the authentication server (a RADIUS server configured in Packet Tracer using the AAA Server device). The PC sends its credentials via EAP (Extensible Authentication Protocol) through the switch, the switch forwards it to RADIUS, and RADIUS either grants or denies access.
 
-This is dangerous because:
+## Mechanism 2 — Dynamic VLAN assignment
 
-An attacker can move from one department to another.
-Malware can spread across departments.
-Internal users may access unauthorized data.
+Here's where identity meets network placement. The RADIUS server doesn't just say "allowed" or "denied" — it sends back VLAN attributes along with the accept message. So hruser logs in and RADIUS responds with "authenticated + assign to VLAN 10." financeuser gets "authenticated + assign to VLAN 20." Same physical port, completely different logical network, purely based on who you are.
 
-This is called lateral movement.
+## Mechanism 3 — ACL-enforced micro-segmentation
 
-# 2. What is Zero Trust?
+Being on VLAN 10 doesn't automatically mean you can reach VLAN 20. This is the part most student projects skip entirely, and where Zero Trust gets its real teeth.
+On the Layer 3 switch or router doing inter-VLAN routing, you apply ACLs that explicitly block lateral movement. The key principle: default deny everything between VLANs, then selectively permit only what's needed.
 
-## Traditional Security:
-
-Trust first → Verify later
-
-## Zero Trust:
-
-Never Trust → Always Verify
-
-Every user must:
-
-Authenticate
-Be authorized
-Access only what they need
-
-Even if they are already inside the network.
-
-# 3. Network Design
-<img width="383" height="361" alt="image" src="https://github.com/user-attachments/assets/55b1dade-0316-40de-ba95-04d8267d99e2" />
-
-## 4. VLAN Segmentation
-# What is a VLAN?
-
-A VLAN is a logical network inside a switch.
-
-Instead of everyone being in one network:
-
-All PCs
-
-↓
-
-192.168.1.x
-
-We separated departments.
-
-HR
-
-VLAN 10
-
-Network: 192.168.10.0/24
-
-Gateway: 192.168.10.1
-
-
-Finance
-
-VLAN 20
-
-Network: 192.168.20.0/24
-
-Gateway: 192.168.20.1
-
-
-IT
-
-VLAN 30
-
-Network: 192.168.30.0/24
-
-Gateway: 192.168.30.1
-
-
-Guest
-
-VLAN 40
-
-Network: 192.168.40.0/24
-
-Gateway: 192.168.40.1
-
-
-Management
-
-VLAN 99
-
-Network: 192.168.99.0/24
-
-Gateway: 192.168.99.1
-
+## Mechanism 4 — Jump server as the only cross-VLAN path
+Rather than completely isolating every VLAN with no exceptions, you add one controlled crossing point — a bastion host or jump server. Any admin who needs to access multiple VLANs must go through this machine, where every session is logged. This simulates how real enterprises handle privileged access.
+Configure the ACLs to permit traffic from each VLAN to only the jump server's IP, not to each other directly. The jump server sits on a management VLAN (VLAN 99) and has one-way permitted access to all resource VLANs.
